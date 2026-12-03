@@ -11,7 +11,7 @@ DeepGEMM 已从早期的 FP8 GEMM 库演进为统一的 Tensor Core 算子库：
 | Day | 专题 | 核心问题 |
 | --- | --- | --- |
 | [Day 01](Day01-调用链.md) | 一行调用，穿过五层 | 从 `fp8_gemm_nt` 到 CUDA 模板中间经过哪几层？为什么安装期不编译？ |
-| [Day 02](Day02-sm90_fp8_gemm_1d1d.md) | 拆开 `sm90_fp8_gemm_1d1d.cuh` | 两个 warp-group 怎么分工、barrier 怎么握手、scale 怎么乘进累加器？ |
+| [Day 02](Day02-sm90_fp8_gemm_1d1d.md) | 拆开 `sm90_fp8_gemm_1d1d.cuh` | 两个 warp-group 怎么分工、barrier 怎么握手、scale 怎么乘进累加器？全文以 `2536 × 4096 × 7168` 这一个 shape 贯穿。 |
 | Day 03（待补） | CTA / Warp Tiling | 大矩阵切成多大块、分块后算术强度由什么决定？先看 [Kernel 层已有的源码解读](../../05-kernel-engineering/deepgemm/cta-tiling.md)。 |
 | [本层正文：DeepGEMM](../README.md#section-06) | 它解决什么 GEMM 问题，scale 布局和 NT 约定是什么？ |
 | [本层正文：Grouped GEMM / for MoE](../README.md#section-10) | Grouped GEMM 为什么适合 MoE？ |
