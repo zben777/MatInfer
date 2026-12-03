@@ -13,18 +13,18 @@ DeepGEMM 已从早期的 FP8 GEMM 库演进为统一的 Tensor Core 算子库：
 | Day | 内容 | 核心问题 | 主要文件 |
 | --- | --- | --- | --- |
 | Day&nbsp;01 | [**调用链：一行到五层**](Day01-调用链.md) | `fp8_gemm_nt` 到模板几层？安装期不编译？ | `apis/gemm.hpp` |
-| Day&nbsp;02 | [**拆开 SM90 单 kernel**](Day02-sm90_fp8_gemm_1d1d.md) | 两个 warp-group 分工？scale 怎么进累加器？ | `fp8_gemm_1d1d.cuh` |
-| Day&nbsp;03 | **Tiling 手算**（待补） | `BLOCK_N=120` 算术强度？`stages=5` 怎么反算？ | `heuristics/sm90.hpp` |
+| Day&nbsp;02 | [**拆开 SM90 单 kernel**](Day02-sm90_fp8_gemm_1d1d.md) | 两个 warp-group 分工？scale 怎么进累加器？ | `sm90_fp8_gemm_1d1d.cuh` |
+| Day&nbsp;03 | **Tiling 手算**（待补） | `BLOCK_N=120` 算术强度？`stages=5` 怎么定？ | `heuristics/sm90.hpp` |
 | Day&nbsp;04 | **Heuristics 全流程** | 候选为什么是 `24+16k`？周期模型怎么打分？ | `heuristics/common.hpp` |
-| Day&nbsp;05 | **SM100：UMMA/TMEM** | 累加器为什么搬进 TMEM？FP4 怎么打包？ | `fp8_fp4_gemm_1d1d.cuh` |
+| Day&nbsp;05 | **SM100：UMMA/TMEM** | 累加器为什么搬进 TMEM？FP4 怎么打包？ | `sm100_fp8_fp4_gemm_1d1d.cuh` |
 | Day&nbsp;06 | **scale 布局转换** | Day01 那次转换怎么实现？TMA 怎么重排？ | `smxx_layout.cuh` |
 | Day&nbsp;07 | **MoE 接口分化** | 定长与变长分组为什么必须是两个接口？ | `apis/gemm.hpp` |
-| Day&nbsp;08 | **masked 与 CUDA Graph** | mask 怎么跳过无效行？为什么和静态形状合拍？ | `scheduler/gemm.cuh` |
+| Day&nbsp;08 | **masked 与 CUDA Graph** | mask 怎么跳过无效行？为何和静态形状合拍？ | `scheduler/gemm.cuh` |
 | Day&nbsp;09 | **Mega MoE 架构** | 五段流水怎么融进一个 kernel 还不掉速？ | `scheduler/mega_moe.cuh` |
-| Day&nbsp;10 | **Warp 角色与 SymBuffer** | 三类 warp 怎么分工？L1 warmup 为什么必须有？ | `layout/sym_buffer.cuh` |
+| Day&nbsp;10 | **Warp 角色与 SymBuffer** | 三类 warp 怎么分工？L1 warmup 为何必须有？ | `layout/sym_buffer.cuh` |
 | Day&nbsp;11+ | **按需专题** | MQA、`k_grouped`、gate、sparse 怎么选？ | `impls/*.cuh` |
 
-文件列省略 `sm90_` / `sm100_` 前缀（行首已标架构），完整路径见各 Day 正文；Day 03 的理论部分先看 [CTA Tiling](../../05-kernel-engineering/deepgemm/cta-tiling.md)。
+Day 03 的理论部分先看 [CTA Tiling](../../05-kernel-engineering/deepgemm/cta-tiling.md)。
 
 **一条约定**：每个 Day 开头先锁定一个可验证的具体问题，全文用同一个真实 shape 逼出结论，不写泛泛的"理论概述"。Day 02 就是这么做的，后续沿用。
 
