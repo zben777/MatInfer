@@ -191,7 +191,7 @@ FP32 的指数在 `bits[30:23]`，所以第一个右移 23 就落到最低字节
 
 调用链走完了，但 block 里的线程怎么分工还没说。一个 $64\times128$ 的输出块交给 128 或 256 个线程，每个线程背 $B_N/2$ 个累加器——这里只说了**数量**，没说**位置**。哪个寄存器对应输出块里的哪一格，是硬件和编译器一起定死的，摆错一格结果就错，而且不会报错。
 
-从"会写 CUDA"到"会写 Tensor Core kernel"，门槛就在这一层。下一步写 Warp / MMA Tiling，接着往下走。
+从"会写 CUDA"到"会写 Tensor Core kernel"，门槛就在这一层。下一步进入 [Day 02：拆开这个 kernel](Day02-sm90_fp8_gemm_1d1d.md)，先把两个 warp-group 怎么分工、累加器摆在哪、scale 怎么乘进去讲清。
 
 [返回 DeepGEMM 专题](README.md) · [Kernel 层：CTA Tiling](../../05-kernel-engineering/deepgemm/cta-tiling.md)
 
