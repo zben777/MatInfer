@@ -6,15 +6,25 @@ DeepGEMM 已从早期的 FP8 GEMM 库演进为统一的 Tensor Core 算子库：
 
 **适用环境（硬门槛）**：SM90（H100 / H800）与 SM100（B200 / GB200），CUDA 12.9+、C++20。4090（SM89）、3090（SM86）不支持；A100 仅保留一套 legacy Triton 实现。
 
-本目录正文按 Day 编号推进，从调用链入门，逐步进入 Tiling 与 TMA / WGMMA 流水线。
+本目录正文按 Day 编号推进，路线是**单内核深潜 → MoE 分组变体 → 系统级融合 → 按需专题**：先用一个真实 shape 打通调用链和一条完整流水线，再回头看这些配置数字是怎么被搜出来的，然后才进 MoE 与 Mega MoE。
 
-| Day | 专题 | 核心问题 |
-| --- | --- | --- |
-| [Day 01](Day01-调用链.md) | 一行调用，穿过五层 | 从 `fp8_gemm_nt` 到 CUDA 模板中间经过哪几层？为什么安装期不编译？ |
-| [Day 02](Day02-sm90_fp8_gemm_1d1d.md) | 拆开 `sm90_fp8_gemm_1d1d.cuh` | 两个 warp-group 怎么分工、barrier 怎么握手、scale 怎么乘进累加器？全文以 `2536 × 4096 × 7168` 这一个 shape 贯穿。 |
-| Day 03（待补） | CTA / Warp Tiling | 大矩阵切成多大块、分块后算术强度由什么决定？先看 [Kernel 层已有的源码解读](../../05-kernel-engineering/deepgemm/cta-tiling.md)。 |
-| [本层正文：DeepGEMM](../README.md#section-06) | 它解决什么 GEMM 问题，scale 布局和 NT 约定是什么？ |
-| [本层正文：Grouped GEMM / for MoE](../README.md#section-10) | Grouped GEMM 为什么适合 MoE？ |
+## 学习路线
+
+| Day | 内容 | 核心问题 | 主要文件 |
+| --- | --- | --- | --- |
+| [Day 01](Day01-调用链.md) | 一行调用，穿过五层 | 从 `fp8_gemm_nt` 到 CUDA 模板中间经过哪几层？为什么安装期不编译？ | `csrc/apis/gemm.hpp` → `impls/sm90_fp8_gemm_1d1d.cuh` |
+| [Day 02](Day02-sm90_fp8_gemm_1d1d.md) | 拆开 `sm90_fp8_gemm_1d1d.cuh` | 两个 warp-group 怎么分工、barrier 怎么握手、scale 怎么乘进累加器？全文以 `2536 × 4096 × 7168` 贯穿。 | `impls/sm90_fp8_gemm_1d1d.cuh` |
+| Day 03（待补） | Tiling 手算 | `BLOCK_N = 120` 的算术强度是多少？`kNumStages = 5` 怎么由容量反算？与 [CTA Tiling](../../05-kernel-engineering/deepgemm/cta-tiling.md) 分工：那边讲理论，这边讲本仓配置。 | `heuristics/sm90.hpp` |
+| Day 04 | Heuristics 全流程 | 候选为什么是 `24 + 16k`、L1/L2 周期模型怎么建模、`wave_efficiency` 怎么打分？ | `heuristics/common.hpp`、`runtime.hpp` |
+| Day 05 | SM100 dense：UMMA 与 TMEM | SM100 的累加器为什么在 TMEM 而不是寄存器？FP4 的 `gran_k = 32` 怎么打包？UE8M0 为什么限 2 的幂？ | `impls/sm100_fp8_fp4_gemm_1d1d.cuh` |
+| Day 06 | scale 布局转换 kernel | Day01 那次"单独的布局转换"具体怎么实现？TMA 要求的 MN-major 重排怎么做？ | `impls/smxx_layout.cuh` |
+| Day 07 | MoE 接口分化：contiguous vs masked | 定长分组和变长分组为什么必须是两个接口？各对应什么推理场景？ | `csrc/apis/gemm.hpp:181` / `:269` |
+| Day 08 | `masked` 实现与 CUDA Graph 约束 | mask 在 kernel 内部怎么跳过无效行？为什么它和 CUDA Graph 的静态形状天然合拍？ | `impls/sm90_fp8_gemm_1d1d.cuh` + `scheduler/gemm.cuh` |
+| Day 09 | Mega MoE 整体架构 | EP Dispatch、Linear1、SwiGLU、Linear2、EP Combine 怎么融进一个 kernel？ | `scheduler/mega_moe.cuh`、`impls/sm100_fp8_fp4_mega_moe.cuh` |
+| Day 10 | Warp 角色与 SymBuffer | Dispatch / MMA / Epilogue 三类 Warp 怎么分工？NVLink 通信与 Tensor Core 计算怎么重叠？L1 warmup 为什么必须存在？ | `layout/sym_buffer.cuh`、`mega_moe.cuh` 的 `get_num_l1_warmup_waves` |
+| Day 11+ | 按需专题 | MQA Logits / `k_grouped`（wgrad，训练反向）/ `mega_gate` / `mega_mhc` / sparse 变体 | 对应 `impls/*.cuh` |
+
+**一条约定**：每个 Day 开头先锁定一个可验证的具体问题，全文用同一个真实 shape 逼出结论，不写泛泛的"理论概述"。Day 02 就是这么做的，后续沿用。
 
 **核心源码**（固定到 commit `5081f851`，与本地浅克隆一致）：
 
