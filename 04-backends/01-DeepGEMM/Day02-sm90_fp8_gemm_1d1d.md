@@ -394,6 +394,8 @@ current_group_idx * shape_m + m_block_idx * BLOCK_M + r_0
 
 Day 03 接着算 Tiling：`BLOCK_N` 为什么在 24–152 里绕开 2 的幂、算术强度怎么随 block 尺寸变、stages 和块大小怎么互相挤。已有的 [CTA Tiling](../../05-kernel-engineering/deepgemm/cta-tiling.md) 从 FLOP/B 起手，正好接上。
 
+想把这份 kernel 再按源码行号走一遍，看 [逐行详解版](Day02-sm90_fp8_gemm_1d1d_detailed.md)：同一个 shape，从第 1 行按物理顺序讲到第 438 行，27 段。
+
 [返回 DeepGEMM 专题](README.md) · [Day 01：调用链](Day01-调用链.md)
 
 ## 附录 A：逐段对照
